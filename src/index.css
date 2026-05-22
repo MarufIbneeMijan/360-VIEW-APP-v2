@@ -1,0 +1,116 @@
+body {
+  margin: 0;
+  padding: 0;
+  background-color: #ffffff; /* Clean White */
+  color: #1a1a1a;
+  font-family: 'Inter', -apple-system, sans-serif;
+}
+
+/* Red Button Styling */
+button.primary {
+  background-color: #d63031; /* Crimson Red */
+  color: white;
+  border: none;
+  padding: 10px 20px;
+  border-radius: 6px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.2s;
+}
+
+button.primary:hover {
+  background-color: #b32526;
+}
+
+/* Card Transitions */
+.project-card {
+  border: 1px solid #eeeeee;
+  transition: transform 0.2s, box-shadow 0.2s;
+}
+
+.project-card:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 10px 20px rgba(214, 48, 49, 0.1);
+}
+
+/* Container for the bar */
+.progress-bar-fill {
+  height: 4px;
+  background-color: #d63031;
+  width: 0%;
+  border-radius: 2px;
+  /* Sync this animation with your 10-second JS timer */
+  animation: progressFill 10s linear forwards;
+}
+.room-transition {
+  transition: opacity 0.5s ease-in-out;
+  background-color: #000; /* Ensures it fades to black, not white */
+}
+
+.fade-out {
+  opacity: 0;
+}
+
+.fade-in {
+  opacity: 1;
+}
+
+@keyframes progressFill {
+  from { width: 0%; }
+  to { width: 100%; }
+}
+
+.spinner {
+  width: 60px;
+  height: 60px;
+  border: 6px solid #f3f3f3;
+  border-top: 6px solid #d63031;
+  border-radius: 50%;
+  animation: spin 1s linear infinite;
+}
+@keyframes roomTeleport {
+  0% { opacity: 1; transform: scale(1); filter: blur(0px); }
+  50% { opacity: 0.5; transform: scale(1.1); filter: blur(4px); }
+  100% { opacity: 1; transform: scale(1); filter: blur(0px); }
+}
+
+.teleport-active {
+  animation: roomTeleport 0.6s ease-in-out;
+}
+
+.hotspot-tooltip {
+  transition: all 0.3s ease;
+  opacity: 0.8;
+}
+
+.hotspot-tooltip:hover {
+  opacity: 1;
+  transform: translate(-50%, -50%) scale(1.1) !important;
+}
+
+.hotspot-pill:hover {
+    transform: scale(1.1);
+    background: rgba(0, 0, 0, 0.9);
+}
+
+/* 🎬 CINEMATIC CORE TRANSITION FADE CLASSES */
+.room-viewport-canvas {
+    opacity: 1;
+    transition: opacity 0.4s cubic-bezier(0.25, 1, 0.5, 1), filter 0.4s ease-out;
+}
+
+.room-viewport-canvas.fade-out-active {
+    opacity: 0;
+    filter: brightness(0.2) blur(4px); /* Adds a subtle camera-defocus effect */
+}
+
+@keyframes slideInRight {
+  from {
+    opacity: 0;
+    transform: translateX(30px) scale(0.95);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0) scale(1);
+  }
+}
