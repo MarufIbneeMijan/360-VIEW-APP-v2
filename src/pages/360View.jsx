@@ -3,6 +3,7 @@ import axios from 'axios';
 import { useParams } from 'react-router-dom';
 import * as THREE from 'three'; 
 
+
 // --- 🛰️ HOTSPOT RENDERING OVERLAY ---
 const HotspotLayer = React.memo(({ hotspots, camera, projectData, onNavigate }) => {
     return (
@@ -61,7 +62,7 @@ const ThreeSixtyViewer = ({ API_BASE }) => {
     const BASE_IP = API_BASE;
     const API_ENGINE = `${BASE_IP}/engine`;
     const API_PROJECTS = `${BASE_IP}/projects`;
-    
+  
     const [showDescription, setShowDescription] = useState(true);
     const [showFinishModal, setShowFinishModal] = useState(false);
     const [isTransitioning, setIsTransitioning] = useState(false);
@@ -225,26 +226,89 @@ useEffect(() => {
     };
 }, [projectData, currentRoomId]); // 🚀 FIX: Adding currentRoomId forces context recovery on layout state updates!
     // 🔄 RE-LOAD SPHERICAL MAP PANORAMA GRAPHICS ON ROOM JUMPS
-    useEffect(() => {
-        if (!activeRoom || !sphereRef.current) return;
+    // 🔄 RE-LOAD SPHERICAL MAP PANORAMA GRAPHICS ON ROOM JUMPS
+// 🔄 RE-LOAD SPHERICAL MAP PANORAMA GRAPHICS ON ROOM JUMPS (NATIVE BLOB FETCH VERSION)
+useEffect(() => {
+    if (!activeRoom || !sphereRef.current) return;
 
-        const baseEndpoint = import.meta.env.VITE_IMAGE_BASE_URL || "http://localhost:8000/static/";
-        const fullTexturePath = `${baseEndpoint}${activeRoom.image_path}`;
+    const baseEndpoint = import.meta.env.VITE_IMAGE_BASE_URL || "http://localhost:8000/static/";
+    const fullTexturePath = `${baseEndpoint}${activeRoom.image_path}`;
 
-        textureLoaderRef.current.load(fullTexturePath, (texture) => {
-            texture.colorSpace = THREE.SRGBColorSpace;
-            texture.minFilter = THREE.LinearFilter;
-            texture.generateMipmaps = false;
+    console.log("🎯 Downloading raw image blob across secure tunnel:", fullTexturePath);
 
-            sphereRef.current.material.map = texture;
-            sphereRef.current.material.needsUpdate = true;
-            
-            // Force paint sync refresh update
-            if (rendererRef.current && sceneRef.current && cameraRef.current) {
-                rendererRef.current.render(sceneRef.current, cameraRef.current);
+    // 🚀 THE ULTIMATE BYPASS PIPELINE: Use a native fetch request to force network compliance
+    const downloadAndApplyTexture = async () => {
+        try {
+            const response = await fetch(fullTexturePath, {
+                method: 'GET',
+                headers: {
+                    // 1. Force ngrok to skip its interstitial dashboard warning page completely
+                    'ngrok-skip-browser-warning': 'true',
+                    // 2. Tell your backend explicitly that you are seeking image asset streams
+                    'Accept': 'image/jpeg,image/png,image/*'
+                }
+            });
+
+            // If the server drops the ball or returns a 404/500 HTML format error:
+            if (!response.ok) {
+                throw new Error(`Server returned status code: ${response.status}. Your file path might be incorrect.`);
             }
-        });
-    }, [currentRoomId, projectData]);
+
+            // Convert the successful binary stream into an in-memory image pointer
+            const imageBlob = await response.blob();
+            const objectURL = URL.createObjectURL(imageBlob);
+
+            // Feed the object URL directly to the Three.js loader engine
+            const loader = new THREE.TextureLoader();
+            loader.load(objectURL, (texture) => {
+                texture.colorSpace = THREE.SRGBColorSpace;
+                texture.minFilter = THREE.LinearFilter;
+                texture.generateMipmaps = false;
+
+                // Bind the downloaded frame to your panoramic sphere mesh
+                sphereRef.current.material.map = texture;
+                sphereRef.current.material.needsUpdate = true;
+                
+                // Free up the browser memory pointer now that the texture is loaded in the GPU cache
+                URL.revokeObjectURL(objectURL);
+
+                // Force paint sync refresh update
+                if (rendererRef.current && sceneRef.current && cameraRef.current) {
+                    rendererRef.current.render(sceneRef.current, cameraRef.current);
+                }
+                console.log("⚡ 360 view canvas surface updated successfully!");
+            });
+
+        } catch (err) {
+            console.error("❌ CRITICAL TUNNEL FETCH CATASTROPHE:", err.message);
+        }
+    };
+
+    downloadAndApplyTexture();
+}, [currentRoomId, projectData]);
+useEffect(() => {
+    const loadTourMetadata = async () => {
+        // Fallback placeholder safety step if parameter path is empty
+        const currentTargetId = activeProjectId || "5b6858bc";
+        
+        console.log(`📡 Fetching manifest structural maps for Project ID: ${currentTargetId}`);
+        
+        try {
+            // 🚀 Hits your live backend tunnel with the dynamic project ID token
+            const response = await axios.get(`${import.meta.env.VITE_API_BASE_URL}/api/projects/${currentTargetId}`);
+            setProjectData(response.data);
+            
+            // Set the initial room once data returns safely
+            if (response.data.sections?.[0]?.rooms?.length > 0) {
+                setCurrentRoomId(response.data.sections[0].rooms[0].id);
+            }
+        } catch (err) {
+            console.error("❌ Failed to resolve dynamic tour manifest:", err);
+        }
+    };
+
+    loadTourMetadata();
+}, [activeProjectId]); // 🚀 Re-runs automatically if the user changes the URL path hash!
 
     // 🔄 CAMERA AND INTERACTION EVENTS MANAGEMENT LAYER
     const handleMouseDown = (e) => {

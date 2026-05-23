@@ -5,7 +5,7 @@ import DashboardPage from './pages/DashboardPage';
 import ProjectEditor from './pages/ProjectEditor';
 import TourEditor from './pages/TourEditor';
 import ThreeSixtyView from './pages/360View';
-const API_BASE = "http://192.168.68.106:8000/api";
+const API_BASE = "http://192.168.68.105:8000/api";
 
 export default function App() {
   const [projects, setProjects] = useState([]);
