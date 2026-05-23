@@ -428,6 +428,37 @@ useEffect(() => {
             }
         };
     }, [API_ENGINE, isMeasurementModeActive]);
+    // 📡 CONTINUOUS STATE SYNCHRONIZATION OVER LIVE TUNNEL PIPE
+useEffect(() => {
+    let trackingTimerId;
+
+    const syncSystemState = async () => {
+        try {
+            const baseApi = import.meta.env.VITE_API_BASE_URL || "http://localhost:8000";
+            const response = await axios.get(`${baseApi}/api/engine/camera_state`);
+            
+            // 🚀 Extract live orientation targets from your ASUS TUF's GPU process engine
+            const { yaw, pitch, current_index } = response.data;
+            
+            // If the backend process flags a room swap state adjustment, update your React component context
+            if (projectData && projectData.sections?.[0]?.rooms) {
+                const activeRoomsList = projectData.sections[0].rooms;
+                if (activeRoomsList[current_index] && currentRoomId !== activeRoomsList[current_index].id) {
+                    console.log(`🔄 Engine executed jump room index transition: ${current_index}`);
+                    setCurrentRoomId(activeRoomsList[current_index].id);
+                }
+            }
+            
+        } catch (err) {
+            console.warn("⚠️ State synchronization loop dropped frames over network barrier:", err.message);
+        }
+    };
+
+    // Poll the backend process cache layer every 50ms for low-latency hotspot tracking alignment
+    trackingTimerId = setInterval(syncSystemState, 50);
+
+    return () => clearInterval(trackingTimerId);
+}, [currentRoomId, projectData]);
 
     const handleCenter = () => {
         setViewZoomScale(1.0);
